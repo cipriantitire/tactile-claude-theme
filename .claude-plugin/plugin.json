@@ -1,0 +1,10 @@
+{
+  "name": "tactile-themes",
+  "version": "1.5.0",
+  "description": "Tactile UI for the Claude desktop app: clean rounded bubbles in Aluminium and Graphite, on a dot-matrix screen that lights with what Claude is doing, with snow in December",
+  "author": {
+    "name": "Tactile UI",
+    "url": "https://tactileui.dev"
+  },
+  "types": "./types/index.d.ts"
+}

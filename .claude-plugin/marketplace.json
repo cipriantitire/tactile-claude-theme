@@ -1,0 +1,14 @@
+{
+  "name": "tactile",
+  "owner": {
+    "name": "Tactile UI"
+  },
+  "description": "The Tactile UI theme for the Claude desktop app",
+  "plugins": [
+    {
+      "name": "tactile-themes",
+      "source": "./",
+      "description": "A dot-matrix screen behind your Claude chat that lights with what Claude is doing, with rounded bubbles and snow in December"
+    }
+  ]
+}
