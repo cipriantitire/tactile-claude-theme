@@ -1,5 +1,5 @@
 import { makeColors } from './make-colors.js'
-import { tintOf } from './tint.js'
+import { accentOf, groundOf, tintOf } from './tint.js'
 
 // Amber stays a status colour only, kept just past orange (hue 46).
 export const ROLES = { accent: '#2f86eb', danger: { seed: '#d93a2b', stops: { 400: '#b42e21' } }, success: '#3fa34d', warning: '#d4a60a', pro: '#c6f3ea' }
@@ -22,9 +22,12 @@ const DARK = {
 }
 
 /** The panel's colours for one state, both modes, with the message plates for the screen look. With a session colour
- * (a hue), the idle panel, the words and your plate take that colour; the other states keep their backlight. */
-export function screenPalette(state, hue = null) {
-  const t = hue === null ? null : tintOf(hue)
+ * (a hue), the idle panel and the words take that colour; the other states keep their backlight. Your plate takes the
+ * same colour, unless a session picks a pair ({ g, a }, each #rrggbb or null): the screen in the first brand colour, your
+ * plate in the second (a plum ground with gold accents). */
+export function screenPalette(state, hue = null, pair = null) {
+  const t = pair ? (pair.g ? groundOf(pair.g) : null) : hue === null ? null : tintOf(hue)
+  const ta = pair ? (pair.a ? accentOf(pair.a) : null) : t
   const l = t && (state === 'idle' || !LIGHT[state]) ? t.light.idle : LIGHT[state] ?? LIGHT.idle
   const d = t && (state === 'idle' || !DARK[state]) ? t.dark.idle : DARK[state] ?? DARK.idle
   const ink = t ? t.light.text : ['#141c18', '#2a3530', '#36433d']
@@ -37,14 +40,14 @@ export function screenPalette(state, hue = null) {
       gray: { anchors: { 'surface-0': l[0], 'surface-1': l[1], 'surface-2': l[2], 'text-primary': ink[0], 'text-secondary': ink[1], 'text-muted': ink[2] } },
     },
     dark: {
-      roles: { accent: { seed: t ? t.dark.accent : '#8fe0c9', stops: { 50: lit[0] }, fillShade: 50 } },
+      roles: { accent: { seed: ta ? ta.dark.accent : '#8fe0c9', stops: { 50: lit[0] }, fillShade: 50 } },
       gray: { anchors: { 'surface-0': d[0], 'surface-1': d[1], 'surface-2': d[2], 'surface-3': d[2], 'text-primary': lit[0], 'text-secondary': lit[1], 'text-muted': lit[2] } },
     },
   })
   // Your words are lit cells: a lit plate by night, an inverse plate by day. Replies sit on the panel's own glass, a step up.
   const plates = {
-    light: { 'bg-user-message': t ? t.light.plate[0] : '#1f2b26', 'text-user-message': t ? t.light.plate[1] : '#d7ece2', 'bg-assistant-message': l[2], 'text-assistant-message': ink[0] },
-    dark: { 'bg-user-message': t ? t.dark.plate[0] : '#a9e6d6', 'text-user-message': t ? t.dark.plate[1] : '#0a1f1a', 'bg-assistant-message': d[2], 'text-assistant-message': lit[0] },
+    light: { 'bg-user-message': ta ? ta.light.plate[0] : '#1f2b26', 'text-user-message': ta ? ta.light.plate[1] : '#d7ece2', 'bg-assistant-message': l[2], 'text-assistant-message': ink[0] },
+    dark: { 'bg-user-message': ta ? ta.dark.plate[0] : '#a9e6d6', 'text-user-message': ta ? ta.dark.plate[1] : '#0a1f1a', 'bg-assistant-message': d[2], 'text-assistant-message': lit[0] },
   }
   return { ...made, plates }
 }

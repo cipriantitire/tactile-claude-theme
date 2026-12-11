@@ -34,6 +34,7 @@ Type `/look` to see what this session shows.
 | `/look off` | The app's own look for this session |
 | `/look mint`, `ice`, `lilac` or `#hex` | Lights this session's screen in that colour |
 | `/look project` | Takes the colour from your project's design tokens |
+| `/look plum gold`, `/look dark lime` | Two colours: the screen takes the first, your messages and the screen's glints the second (`dark` leaves the screen untinted) |
 | `/look default off` | Sets the look new sessions start with |
 | `/look snow off` | Turns the December snow off for this session |
 

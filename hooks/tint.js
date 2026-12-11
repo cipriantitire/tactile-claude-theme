@@ -1,7 +1,7 @@
 // A session's own colour, picked or borrowed from the project's colour tokens. Only the hue is taken: the lightness and strength of every tinted part are fixed here, matched to the
 // untinted screen, so any hue keeps the same contrast. Working, waiting and failed keep their own backlight.
 
-export const NAMED = { mint: 170, ice: 235, lilac: 305 }
+export const NAMED = { mint: 170, ice: 235, lilac: 305, plum: 328, gold: 82, lime: 127 }
 
 const rad = (h) => (h * Math.PI) / 180
 
@@ -65,7 +65,7 @@ export function projectColour(text) {
   const names = [...decl.keys()].filter((n) => /accent|brand|primary/.test(n) && !ROLE.test(n)).sort((a, b) => rank(a) - rank(b))
   for (const n of names) {
     const hue = hueOfValue(valueOf(decl.get(n)))
-    if (hue !== null) return { hue, token: `--${n}` }
+    if (hue !== null) return { hue, token: `--${n}`, hex: hexOfValue(valueOf(decl.get(n))) }
   }
   return null
 }
@@ -73,6 +73,47 @@ export function projectColour(text) {
 /** A project's colour as a hue, or null. */
 export const projectHue = (text) => projectColour(text)?.hue ?? null
 
+// A pair keeps each brand's own colour, not a hue rebuilt at a fixed strength: NOCTVM's plum and gold, titi.re's lime.
+// slop-ok: #f4b625 is NOCTVM's own approved gold (--noctvm-gold), a brand colour, not an orange accent of ours.
+export const BRAND_HEX = { plum: '#3c283e', gold: '#f4b625', lime: '#b8ff00' }
+const hex2 = (n) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0')
+/** A colour as a person or a token file writes it, as #rrggbb, or null. A name keeps its own colour where it has one. */
+export function hexOfValue(value) {
+  const v = String(value).trim().toLowerCase()
+  if (v in BRAND_HEX) return BRAND_HEX[v]
+  if (v in NAMED) return oklch(0.78, 0.12, NAMED[v])
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v)
+  if (hex) return '#' + (hex[1].length === 3 ? [...hex[1]].map((c) => c + c).join('') : hex[1])
+  const ok = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)/.exec(v)
+  if (ok) return oklch(Number(ok[1]) / (ok[2] ? 100 : 1), Number(ok[3]), Number(ok[4]))
+  const rgb = /^(?:rgba?\()?\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\s*(?:[,/][^)]*)?\)?$/.exec(v)
+  if (rgb) return '#' + [rgb[1], rgb[2], rgb[3]].map((n) => hex2(Number(n))).join('')
+  return null
+}
+/** OKLCH of a #rrggbb colour: [lightness, chroma, hue]. */
+export function lchOf(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  return [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360]
+}
+/** A pair's screen: the panel in the brand's own colour by night (held dark enough for light words), tinted by day. */
+// A brand that has its own dark ladder keeps it: NOCTVM's page is its black, its cards its midnight,
+// and its plum sits on the raised plates, so the window reads as noctvm.app does, not as a flat plum wash.
+export const BRAND_LADDER = { '#3c283e': ['#0c090c', '#241925', '#3c283e'] }
+export function groundOf(hex) {
+  const [L, C, h] = lchOf(hex), t = tintOf(Math.round(h)), ladder = BRAND_LADDER[hex]
+  const l = ladder ? lchOf(ladder[0])[0] : Math.min(L, 0.32), base = ladder ? ladder[0] : L > 0.32 ? oklch(l, C, h) : hex
+  return { ...t, dark: { ...t.dark, idle: ladder ?? [base, oklch(l + 0.035, C, h), oklch(l + 0.06, C, h)], ghost: ladder ? oklch(l + 0.035, C, h) : oklch(l + 0.05, C, h), lit: oklch(Math.min(l + 0.32, 0.8), C + 0.03, h) } }
+}
+/** A pair's accent: your plate in the brand's own colour, its words dark on a light colour and light on a dark one. */
+export function accentOf(hex) {
+  const [L, , h] = lchOf(hex), ink = L > 0.6 ? oklch(0.2, 0.04, h) : oklch(0.97, 0.02, h)
+  return { dark: { accent: hex, plate: [hex, ink] }, light: { plate: [hex, ink] } }
+}
 /** Every tinted part for one hue, both modes. The untinted screen's own values set each lightness. */
 export function tintOf(h) {
   return {

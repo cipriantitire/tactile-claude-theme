@@ -184,6 +184,43 @@ test('a session with no colour of its own takes its project\'s accent token; /lo
   expect(sets.at(-1)?.backdrop?.scene).toBe('lcd-idle-h332')
 })
 
+test('two colours make a pair: the screen takes the first, your plate and the glints at rest the second, and the pair is kept', async ($, on) => {
+  const sets: Set[] = [], here: Here = { files: { 'app/globals.css': ':root {\n  --live: #b8ff00;\n  --brand: var(--live);\n}' } }
+  engine(on, sets, [], {}, here)
+  await start($)
+  expect(sets.at(-1)?.backdrop?.scene).toBe('lcd-idle-h127')
+  // A grey-black screen with the project's lime on the accents.
+  const r = await $.command.run({ command: 'look', args: 'dark project' } as never)
+  expect(String((r as { text?: unknown }).text)).toMatch(/^This session: screen, dark with the project colour \(--brand in [\w/]*globals\.css\) accents\.$/)
+  expect(here.color).toBe('dark project')
+  expect(sets.at(-1)?.backdrop?.scene).toMatch(/^lcd-idle-ab8ff00(-t\d+)?$/)
+  expect(sets.at(-1)?.colors?.inputs.dark?.['bg-user-message']).toBe('#b8ff00')
+  // A plum screen with gold accents: the scene names both, and the plate turns gold.
+  await $.command.run({ command: 'look', args: 'plum gold' } as never)
+  expect(sets.at(-1)?.backdrop?.scene).toMatch(/^lcd-idle-g3c283e-af4b625(-t\d+)?$/)
+  expect(sets.at(-1)?.colors?.inputs.dark?.['bg-user-message']).toBe('#f4b625')
+  expect(sets.at(-1)?.colors?.inputs.dark?.['surface-0'] ?? '#3c283e').toBe('#3c283e')
+  // A resumed session keeps its pair.
+  await start($)
+  expect(sets.at(-1)?.backdrop?.scene).toMatch(/^lcd-idle-g3c283e-af4b625/)
+})
+
+test('the scene draws a pair: the glints at rest are drawn again in the accent, and a lone colour draws none', async ($, on) => {
+  const draw = async (scene: string) => {
+    const ui = await $.ui.mount({ plugin: 'tactile-themes', component: 'Backdrop', requestId: 'backdrop', surface: 'desktop', props: { scene, plugin: 'tactile-themes', glass: { blur: 2, opacity: 0.45 } } } as never)
+    const src = String(((await ui.findAll({ type: 'Svg' }))[0]?.props as { source?: string } | undefined)?.source)
+    await ui.unmount()
+    return src
+  }
+  const pair = await draw('lcd-idle-g3c283e-af4b625')
+  expect(pair).toContain('class="gl"')
+  expect(pair).toContain('--gl:#f4b625')
+  expect(pair).toContain('--base:#0c090c')
+  expect(await draw('lcd-idle-ab8ff00')).toContain('--gl:#b8ff00')
+  expect(await draw('lcd-idle-h305')).not.toContain('class="gl"')
+  expect(await draw('lcd-working-g3c283e-af4b625')).not.toContain('class="gl"')
+})
+
 test('a colour turns the screen on where the session was on bubbles; a grey or unknown word changes nothing', async ($, on) => {
   const sets: Set[] = [], here: Here = { look: 'bubbles' }
   engine(on, sets, [], {}, here)

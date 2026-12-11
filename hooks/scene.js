@@ -6,7 +6,7 @@
 // state or colour changes; the motion is the drawing's own CSS, stepped like a real LCD. A moving scene costs about 1.5
 // app cores while the window is open.
 
-import { tintOf } from './tint.js'
+import { groundOf, tintOf } from './tint.js'
 
 export const STATES = ['idle', 'working', 'waiting', 'error']
 
@@ -37,12 +37,12 @@ const sec = (v) => `${v.toFixed(2)}s`
 // A glint group: [class, flakes a group, seed, clock (s), durations (s), dark and light [lit, dim], lit for, dim for (s)]
 const TW = ['tw', 8, 7, 0.5, [5, 6, 7, 8, 9], [[0.85, 0.4], [1, 0.6]], 0.5, 0.5]
 const SP = ['spark', 8, 11, 0.1, [1.3, 1.6, 1.8, 2.1, 2.3, 2.6], [[1, 0.45], [1, 0.7]], 0.2, 0.2]
-const glints = ([cls, per, seed, q, durs], t) => {
+const glints = ([cls, per, seed, q, durs], t, star_ = 'fill="#fff"', arm_ = 'class="arm"') => {
   const pts = scatter(durs.length * per, seed).map(([x, y]) => [Math.floor(x * 300) * 8, Math.floor(y * 188) * 8])
   return durs.map((d, g) => {
     const mine = pts.slice(g * per, g * per + per), off = q * ((g * 7) % Math.round(d / q))
     return `<g class="${cls} ${cls}${g}" style="animation-delay:-${sec(t + off)}">` +
-      `<path fill="#fff" d="${mine.map(([x, y]) => star(x, y)).join('')}"/><path class="arm" d="${mine.map(([x, y]) => arms(x, y)).join('')}"/></g>`
+      `<path ${star_} d="${mine.map(([x, y]) => star(x, y)).join('')}"/><path ${arm_} d="${mine.map(([x, y]) => arms(x, y)).join('')}"/></g>`
   }).join('')
 }
 const pct = (v) => `${+(v * 100).toFixed(4)}%`
@@ -154,17 +154,19 @@ ${snow ? snowMotion(t) : ''}
 }
 
 // A session colour lights the idle panel in that colour; the bases match palettes.js through the same tintOf.
-const inkOf = (s, hue) => {
-  if (s !== 'idle' || hue === null) return INK[s]
-  const t = tintOf(hue)
+const inkOf = (s, hue, pair = null) => {
+  if (s !== 'idle' || (pair ? !pair.g : hue === null)) return INK[s]
+  const t = pair ? groundOf(pair.g) : tintOf(hue)
   return { dark: [t.dark.idle[0], t.dark.ghost, t.dark.lit], light: [t.light.idle[0], t.light.ghost, t.light.lit] }
 }
 
 // The new state's inks, and the old one's (p-prefixed) while it is redrawn.
-const vars = (s, p, hue) => {
-  const now = inkOf(s, hue), was = p ? inkOf(p, hue) : null
+// A pair's second colour lights the glints at rest, in the brand's own colour: gold on plum, lime on grey-black.
+const glint = (a) => (a ? `;--gl:${a}` : '')
+const vars = (s, p, hue, pair = null) => {
+  const now = inkOf(s, hue, pair), was = p ? inkOf(p, hue, pair) : null
   const set = (m, sheen) => `--base:${now[m][0]};--ghost:${now[m][1]};--lit:${now[m][2]}` +
-    (was ? `;--pbase:${was[m][0]};--pghost:${was[m][1]};--plit:${was[m][2]}` : '') + `;--sheenA:${sheen};--floodA:${sheen === '.06' ? '.75' : '.6'};--snow:${m === 'dark' ? '#e4ebf2' : '#ffffff'};--snowsh:${m === 'dark' ? 'transparent' : '#3c4652'}`
+    (was ? `;--pbase:${was[m][0]};--pghost:${was[m][1]};--plit:${was[m][2]}` : '') + glint(s === 'idle' && pair ? pair.a : null) + `;--sheenA:${sheen};--floodA:${sheen === '.06' ? '.75' : '.6'};--snow:${m === 'dark' ? '#e4ebf2' : '#ffffff'};--snowsh:${m === 'dark' ? 'transparent' : '#3c4652'}`
   return `svg{${set('dark', '.06')}}@media (prefers-color-scheme: light){svg{${set('light', '.28')}}}`
 }
 
@@ -182,7 +184,7 @@ const lit = (k, pat) => `<g mask="url(#m-${k})"><rect ${FULL} fill="url(#${pat})
  * moment the state changed, in seconds on the wall clock, so looping parts keep time from one drawing to the next; `e` is
  * how long ago that was when this drawing is made, so a drawing made again later does not replay the change; `snow` lets
  * December snow fall on the panel. */
-export function lcdScene(state, prev = null, hue = null, t = 0, e = 0, snow = false) {
+export function lcdScene(state, prev = null, hue = null, t = 0, e = 0, snow = false, pair = null) {
   const s = STATES.includes(state) ? state : 'idle'
   const p = prev && prev !== s && STATES.includes(prev) ? prev : null
   const m = masks(t + e)
@@ -203,10 +205,12 @@ export function lcdScene(state, prev = null, hue = null, t = 0, e = 0, snow = fa
   // The new state draws as it will stay; the old state (or, for a screen coming on, the unlit panel) covers the cells not
   // yet redrawn. Once the redraw is over the cover is hidden, so nothing is left nested over the motion.
   const cover = p ? ground('p') + read(lit(p, 'p-plit')) : ground('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" ${FULL}><style>${vars(s, p, hue)}` +
-    `.base{fill:var(--base)}.ghost{fill:var(--ghost)}.lit{fill:var(--lit)}.snow{fill:var(--snow)}.snowsh{fill:var(--snowsh);fill-opacity:.4}.pbase{fill:var(--pbase)}.pghost{fill:var(--pghost)}.plit{fill:var(--plit)}` +
+  // With a second colour, the glints at rest are drawn again on top in it, on the same cells and clock.
+  const two = s === 'idle' && !!pair?.a
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${FULL}><style>${vars(s, p, hue, pair)}` +
+    `.base{fill:var(--base)}.ghost{fill:var(--ghost)}.lit{fill:var(--lit)}.snow{fill:var(--snow)}.snowsh{fill:var(--snowsh);fill-opacity:.4}.pbase{fill:var(--pbase)}.pghost{fill:var(--pghost)}.plit{fill:var(--plit)}.gl{fill:var(--gl)}.gla{fill:var(--gl);fill-opacity:.5}` +
     `.sheen{stop-color:#fff;stop-opacity:var(--sheenA)}.sheen0{stop-color:#fff;stop-opacity:0}${motion(!p, t + e, e, snow)}</style><defs>${defs}</defs>` +
-    ground('') + read(lit(s, 'p-lit')) +
+    ground('') + read(lit(s, 'p-lit')) + (two ? glints(TW, t + e, 'class="gl"', 'class="gla"') : '') +
     (p ? '' : `<g class="done" mask="url(#m-in)">${read(`<rect class="flood" ${FULL} fill="url(#p-lit)"/>`)}</g>`) +
     `<g class="done" mask="url(#m-out)">${cover}</g>` + (snow ? snowLayer() : '') +
     `<rect ${FULL} fill="url(#g-sheen)"/></svg>`

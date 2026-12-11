@@ -3,7 +3,7 @@ import type { Look, ScreenState } from '../types'
 import { makeColors } from './make-colors.js'
 import { ROLES, screenPalette } from './palettes.js'
 import { lcdScene, sceneAlt } from './scene.js'
-import { hueOfValue, projectColour } from './tint.js'
+import { hexOfValue, hueOfValue, projectColour } from './tint.js'
 import { glassFill } from './glass.js'
 import { inSeason, snowCap } from './snow.js'
 
@@ -70,7 +70,8 @@ const DEFAULT = 'look-v1'
 let look: Look = 'screen'
 const shows = () => look === 'screen' || look === 'both'
 // One colour per session, so sessions tell apart at a glance: your own pick (mint, ice, lilac or a hex),
-// else the project's own accent, brand or primary token, else none (the neutral screen).
+// else the project's own accent, brand or primary token, else none (the neutral screen). Two colours make a pair, the
+// screen's and its accents' (/look plum gold, /look dark lime): "dark" leaves the screen untinted, "project" borrows.
 const COLOR = { plugin: 'tactile-themes', key: 'color' } as const
 const PROJECT_FILE = '.claude/tactile-look.json'
 const TOKEN_FILES = ['src/styles/design-tokens.css', 'src/styles/tokens.css', 'src/app/globals.css', 'app/globals.css', 'src/styles/globals.css', 'styles/globals.css', 'src/index.css', 'tokens.css', 'DESIGN.md']
@@ -79,11 +80,18 @@ let colour: string | null = null
 const SNOWKEY = { plugin: 'tactile-themes', key: 'snow' } as const
 let snowOff = false
 let projHue: number | null = null
+let projHex: string | null = null
 // Where the project colour came from, said back by /look so a session shows which file and token it borrowed.
 let projFrom = ''
-const hue = () => (colour === null ? projHue : hueOfValue(colour))
-const colourName = () => colour ?? (projHue === null ? 'no colour' : `the project colour (${projFrom})`)
-const isColour = (w: string) => w === 'project' || hueOfValue(w) !== null
+const words = () => (colour ?? 'project').split(' ') as [string, string?]
+const hue = () => { const w = words()[0]; return w === 'project' ? projHue : w === 'dark' ? null : hueOfValue(w) }
+// A pair carries each colour exactly as the brand writes it (#rrggbb), "dark" for an untinted screen.
+type Pair = { g: string | null; a: string | null }
+const hexOfWord = (w: string) => (w === 'project' ? projHex : w === 'dark' ? null : hexOfValue(w))
+const pair = (): Pair | null => { const [g, a] = words(); return a === undefined ? null : { g: hexOfWord(g), a: hexOfWord(a) } }
+const nameOf = (w: string) => (w !== 'project' ? w : projHue === null ? 'no colour' : `the project colour (${projFrom})`)
+const colourName = () => { const [g, a] = words(); return a === undefined ? nameOf(g) : `${nameOf(g)} with ${nameOf(a)} accents` }
+const isColour = (w: string) => w === 'project' || w === 'dark' || hueOfValue(w) !== null
 // What the session is doing, as the screen look shows it. A main-loop turn that died on an error holds the fault
 // until the session is busy again.
 let state: ScreenState = 'idle'
@@ -95,26 +103,27 @@ let stamp = 0
 const restamp = async ($: EngineInterface) => { stamp = Math.round((await $.clock.now().catch(() => 0)) / 10) % 1e8 }
 
 /** The whole look. The screen's colours are the state's backlight, and its live dot-matrix panel lights in the state's pattern. */
-export function lookOf(l: Shown, s: ScreenState, from: ScreenState | null = null, h: number | null = null, glass = true, t = 0, ns = false): ThemeSetArgs {
+export function lookOf(l: Shown, s: ScreenState, from: ScreenState | null = null, h: number | null = null, glass = true, t = 0, ns = false, pr: Pair | null = null): ThemeSetArgs {
   if (l === 'bubbles') return { colors: withPlates(finishes.theme, BUBBLES), style: STYLE }
-  const p = screenPalette(s, h)
+  const p = screenPalette(s, h, pr)
+  const tint = pr ? (pr.g ? `-g${pr.g.slice(1)}` : '') + (pr.a ? `-a${pr.a.slice(1)}` : '') : h === null ? '' : `-h${h}`
   // The scene's name carries the state, so the app asks for a new drawing on each change. The panels are frosted glass over
   // the screen, light enough that the dots still read through it (at blur 14 they don't).
   // The name also carries the moment it changed (centiseconds), so the drawing keeps its loops in time with the last one.
-  const scene = (from && from !== s ? `lcd-${s}-from-${from}` : `lcd-${s}`) + (h === null ? '' : `-h${h}`) + (t ? `-t${t}` : '') + (ns ? '-ns' : '')
+  const scene = (from && from !== s ? `lcd-${s}-from-${from}` : `lcd-${s}`) + tint + (t ? `-t${t}` : '') + (ns ? '-ns' : '')
   return { colors: withPlates(p.theme, l === 'both' ? BUBBLES : p.plates), style: glass ? GLASS : STYLE, backdrop: { scene, glass: { blur: 2, opacity: 0.45 } } }
 }
 
 async function paint($: EngineInterface) {
   if (look === 'off') return
-  const problems = look === 'bubbles' ? finishes.problems : screenPalette(state, hue()).problems
+  const problems = look === 'bubbles' ? finishes.problems : screenPalette(state, hue(), pair()).problems
   const unpainted = problems.find((line) => line.startsWith("Desktop won't paint"))
   if (unpainted !== undefined) $.ui.toast(unpainted)
   // A build that refuses the glass still gets flat plates on the screen, and one that refuses style or a ground the colours.
-  const args = lookOf(look, state, prev, hue(), GLASS_ON, stamp, snowOff)
+  const args = lookOf(look, state, prev, hue(), GLASS_ON, stamp, snowOff, pair())
   const r = await $.theme.set(args)
     .then((x) => (x.isDrawn ? x : Promise.reject(x)))
-    .catch(() => $.theme.set(lookOf(look as Shown, state, prev, hue(), false, stamp, snowOff)))
+    .catch(() => $.theme.set(lookOf(look as Shown, state, prev, hue(), false, stamp, snowOff, pair())))
     .catch(() => $.theme.set({ colors: args.colors! }))
   $.ui.status(r.isDrawn ? undefined : r.reason)
 }
@@ -137,18 +146,20 @@ export const register: Register = (on) => {
     look = isLook(own) ? own : isLook(kept) ? kept : 'screen'
     snowOff = (await $.state.get(SNOWKEY).catch(() => undefined))?.value === false
     const mine = (await $.state.get(COLOR).catch(() => undefined))?.value
-    colour = typeof mine === 'string' && mine !== 'project' && hueOfValue(mine) !== null ? mine : null
+    const pairWords = typeof mine === 'string' ? mine.split(' ') : []
+    colour = pairWords.length > 0 && pairWords.length <= 2 && pairWords.every(isColour) && mine !== 'project' ? (mine as string) : null
     // A project names its colour in .claude/tactile-look.json ({ "color": "#hex" }); else the first token file that holds
     // a colour wins; a missing file is no colour.
     const named = await $.fs.read(PROJECT_FILE).then((t) => hueOfValue(String(JSON.parse(String(t))?.color ?? ''))).catch(() => null)
     const texts = named === null ? await Promise.all(TOKEN_FILES.map((f) => $.fs.read(f).catch(() => ''))) : []
     const found = texts.map((t, i) => ({ c: projectColour(String(t)), f: TOKEN_FILES[i] })).find((x) => x.c !== null)
     projHue = named ?? found?.c?.hue ?? null
+    projHex = named !== null ? await $.fs.read(PROJECT_FILE).then((t) => hexOfValue(String(JSON.parse(String(t))?.color ?? ''))).catch(() => null) : found?.c?.hex ?? null
     projFrom = named !== null ? PROJECT_FILE : found ? `${found.c!.token} in ${found.f}` : ''
     // An off session sends nothing: a clear here would wipe another mod's theme on every start.
     await restamp($)
     await paint($)
-    await $.command.register({ name: 'look', description: 'The Tactile look for this session: screen, bubbles, both or off, and its colour', argumentHint: 'screen|bubbles|both|off, mint|ice|lilac|project|#hex, snow on|off, or default <look>' })
+    await $.command.register({ name: 'look', description: 'The Tactile look for this session: screen, bubbles, both or off, and its colour', argumentHint: 'screen|bubbles|both|off, mint|ice|lilac|plum|gold|lime|project|#hex (two for a screen and its accents, dark for none), snow on|off, or default <look>' })
     return next(e)
   })
 
@@ -176,7 +187,8 @@ export const register: Register = (on) => {
       return { text: `Snow: ${second} for this session.` }
     }
     const want = words.find(isLook)
-    const tint = words.find(isColour)
+    const pair = words.filter(isColour).slice(0, 2)
+    const tint = pair.length ? pair.join(' ') : undefined
     if (!want && !tint) return { text: `This session: ${look}, ${colourName()}. New sessions: ${def}. Type /look off, /look lilac, /look project or /look default off.` }
     if (tint) {
       colour = tint === 'project' ? null : tint
@@ -213,17 +225,18 @@ export const register: Register = (on) => {
 
   // The ground: the dot-matrix panel in the state its scene names. Redrawn only when the state changes.
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
-    const m = /^lcd-(idle|working|waiting|error)(?:-from-(idle|working|waiting|error))?(?:-h(\d{1,3}))?(?:-t(\d{1,8}))?(-ns)?$/.exec(String(e.props.scene ?? ''))
+    const m = /^lcd-(idle|working|waiting|error)(?:-from-(idle|working|waiting|error))?(?:-h(\d{1,3}))?(?:-g([0-9a-f]{6}))?(?:-a([0-9a-f]{6}))?(?:-t(\d{1,8}))?(-ns)?$/.exec(String(e.props.scene ?? ''))
     if (e.props.plugin !== 'tactile-themes' || !m || (e.surface !== 'desktop' && e.surface !== 'mobile')) return next(e)
     const { Svg } = $.ui.resolve(e)
     const s = m[1] as ScreenState
     // How long ago the change was (centiseconds, wrapping as the stamp does): a window drawing this scene again later, as
     // when you switch back to the session, gets it settled, not the power-on or the redraw a second time.
-    const at = Number(m[4] ?? 0)
+    const at = Number(m[6] ?? 0)
     const now = await $.clock.now().catch(() => null)
     const late = now === null || !at ? 0 : ((((Math.round(now / 10) - at) % 1e8) + 1e8) % 1e8) / 100
-    const snow = !m[5] && now !== null && inSeason(now)
-    return <Svg isInteractive source={lcdScene(s, (m[2] as ScreenState | undefined) ?? null, m[3] === undefined ? null : Number(m[3]) % 360, at / 100, late, snow)} alt={sceneAlt(s)} />
+    const snow = !m[7] && now !== null && inSeason(now)
+    const gh = m[3] === undefined ? null : Number(m[3]) % 360
+    return <Svg isInteractive source={lcdScene(s, (m[2] as ScreenState | undefined) ?? null, gh, at / 100, late, snow, m[4] || m[5] ? { g: m[4] ? `#${m[4]}` : null, a: m[5] ? `#${m[5]}` : null } : null)} alt={sceneAlt(s)} />
   })
 
   // December: a cap of snow at the foot of the band above the reply box, on the desktop app. It yields to a survey and
