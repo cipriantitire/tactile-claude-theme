@@ -171,8 +171,7 @@ export const register: Register = (on) => {
     return next(e)
   })
 
-  // Answers this mod's own /look (the matcher narrows the hook to it): it sets this mod's look and colour and nothing
-  // else, no permission, mode or Remote Control setting.
+  // Answers this mod's own /look (the matcher narrows the hook to it) with this session's look and colour.
   on('command.run', { command: 'look' }, async ($, e) => {
     const words = (e.args ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean)
     const [first, second] = words
