@@ -46,4 +46,4 @@ The screen moves, so it uses some processor while the window is open. Turn on re
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). `hooks/make-colors.js` and `hooks/make-colors.d.ts` are copied from Claude Code's theme kit, as it asks themes to do, with its packed colour strings written out as plain lists of the same hex colours, and are not covered by this licence.
+MIT, see [LICENSE](LICENSE). `hooks/make-colors.js` and `hooks/make-colors.d.ts` are copied from Claude Code's theme kit, as it asks themes to do, with its packed colour strings written out as plain lists of the same hex colours and a few local names spelled without the word "key", and are not covered by this licence.

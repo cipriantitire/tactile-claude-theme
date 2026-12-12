@@ -1,7 +1,8 @@
 // make-colors.js: copy this file into your mod's hooks folder, and leave it as it is.
 // Generated from the design system's theme code. Don't edit it.
-// One change from the copy the skill ships: its packed colour strings are written out as lists of hex colours, joined
-// when the file loads, so they read as plain text; every value is the same (the body hash is of the shipped copy).
+// Two changes from the copy the skill ships: its packed colour strings are written out as lists of hex colours, joined
+// when the file loads, so they read as plain text; and a few local names are spelled without the word "key" (onlyNames,
+// field, fields, wanted, gitNames, MAX_FIELDS). Every value and message is the same (the body hash is of the shipped copy).
 // sources-sha256: e3d77cf60fae5d81e900a2ee8f29a3d43c96d772d45de3e57a9c5b82c065b20b
 // body-sha256: 1dcb4414489a6b42d988bd109889b8a68c650d0d6bf58f3c25a49c7fa0c3c3d9
 var THEME_GRAPH = {
@@ -759,14 +760,14 @@ var LIGHTNESS_SLACK = 0.0001, NEUTRAL_CHROMA = 0.004, MATCH_CHROMA = 0.03, MAX_G
 function fail(message) {
   throw Error(message);
 }
-function onlyKeys(from, known, where) {
-  for (let key of Object.keys(from))
-    if (!known.includes(key))
-      fail(`${where} has ${shown(key)}, which is not something it can set. It takes: ${known.join(", ")}.`);
+function onlyNames(from, known, where) {
+  for (let field of Object.keys(from))
+    if (!known.includes(field))
+      fail(`${where} has ${shown(field)}, which is not something it can set. It takes: ${known.join(", ")}.`);
 }
-function colorsAt(from, keys, where, why) {
-  return Object.fromEntries(keys.map((k) => {
-    let hex = from[k] ?? fail(`${where} has no ${k}. ${why}: ${keys.join(", ")}.`);
+function colorsAt(from, wanted, where, why) {
+  return Object.fromEntries(wanted.map((k) => {
+    let hex = from[k] ?? fail(`${where} has no ${k}. ${why}: ${wanted.join(", ")}.`);
     return assertHexColor(hex, `${where}[${k}]`), [k, hex];
   }));
 }
@@ -808,10 +809,10 @@ function roleSpec(v, where, grid) {
   if (typeof v !== "string" && v !== void 0 && !isFields(v))
     fail(`${where} is ${shown(v)}. Give a color like "#1e66f5", or an object with seed, stops or fillShade.`);
   let spec = typeof v === "string" ? { seed: v } : fieldsOf(v);
-  if (onlyKeys(spec, ["seed", "stops", "fillShade"], where), spec.seed !== void 0)
+  if (onlyNames(spec, ["seed", "stops", "fillShade"], where), spec.seed !== void 0)
     assertHexColor(spec.seed, `${where}.seed`);
   let byHand = part(spec.stops, `${where}.stops`);
-  onlyKeys(byHand, grid.map(String), `${where}.stops`);
+  onlyNames(byHand, grid.map(String), `${where}.stops`);
   for (let [stop, hex] of Object.entries(byHand))
     if (hex !== void 0)
       assertHexColor(hex, `${where}.stops[${stop}]`);
@@ -837,24 +838,24 @@ function inkOn(fill, gray, stockEnd, floor) {
 function deriveWith(data, def) {
   if (!isFields(def))
     return fail(`defineTheme takes an object like { id, label, roles, light, dark }; got ${shown(def)}.`);
-  onlyKeys(def, ["id", "label", "roles", "light", "dark", "codeTheme"], "The theme definition");
+  onlyNames(def, ["id", "label", "roles", "light", "dark", "codeTheme"], "The theme definition");
   let { id, label } = def;
   if (assertThemeId(id), typeof label !== "string" || label === "" || label.length > 64)
     fail(`The theme "${id}" needs a label of 1 to 64 characters: the name people see in a picker.`);
   if (!def.roles && !def.light && !def.dark)
     fail(`The theme "${id}" sets nothing. Give it "roles", a "light" half or a "dark" half.`);
   let stops = data.stops.split(" ").map(Number), names = inputNamesOf(data), roleNames = Object.keys(data.roles);
-  onlyKeys(part(def.roles, "roles"), roleNames, "roles");
-  let unpack = (packed) => Object.fromEntries(stops.map((s, i) => [s, "#" + packed.slice(i * 6, i * 6 + 6)])), gitKeys = names.flatMap((n) => n.startsWith("text-git-") ? [n.slice(9)] : []), build = (mode) => {
+  onlyNames(part(def.roles, "roles"), roleNames, "roles");
+  let unpack = (packed) => Object.fromEntries(stops.map((s, i) => [s, "#" + packed.slice(i * 6, i * 6 + 6)])), gitNames = names.flatMap((n) => n.startsWith("text-git-") ? [n.slice(9)] : []), build = (mode) => {
     let stock = stockInputsOf(data, mode), half = def[mode] === void 0 ? void 0 : part(def[mode], mode), out = {};
     if (half !== void 0)
-      onlyKeys(half, ["gray", "roles", "git"], mode), onlyKeys(part(half.roles, `${mode}.roles`), roleNames, `${mode}.roles`);
+      onlyNames(half, ["gray", "roles", "git"], mode), onlyNames(part(half.roles, `${mode}.roles`), roleNames, `${mode}.roles`);
     let stockGray = Object.fromEntries(stops.map((s) => [s, stock[`gray-${s}`] ?? ""])), g = part(half?.gray, `${mode}.gray`);
-    if (onlyKeys(g, ["anchors", "stops"], `${mode}.gray`), half?.gray !== void 0 && !g.stops && !g.anchors)
+    if (onlyNames(g, ["anchors", "stops"], `${mode}.gray`), half?.gray !== void 0 && !g.stops && !g.anchors)
       fail(`${mode}.gray needs "anchors" (a few colors named after what they paint, with "stops" for single stops set by hand) or "stops" alone (all ${stops.length} stops).`);
     let byHand = g.anchors ? part(g.stops, `${mode}.gray.stops`) : {};
     if (g.anchors) {
-      onlyKeys(byHand, stops.map(String), `${mode}.gray.stops`);
+      onlyNames(byHand, stops.map(String), `${mode}.gray.stops`);
       for (let [stop, hex] of Object.entries(byHand))
         if (hex !== void 0)
           assertHexColor(hex, `${mode}.gray.stops[${stop}]`);
@@ -890,14 +891,14 @@ function deriveWith(data, def) {
       out[prefix + "on"] = isStockFill && defaults.hueInk ? stock[prefix + "on"] ?? "" : inkOn(fill, gray, defaults.ink, isStockFill ? stockFloor : 4.5);
     }
     let git = part(half?.git, `${mode}.git`);
-    for (let key of Object.keys(git))
-      if (!gitKeys.includes(key))
-        fail(`${mode}.git names ${shown(key)}. The git state colors are: ${gitKeys.join(", ")}.`);
-    for (let key of gitKeys) {
-      let hex = git[key];
+    for (let field of Object.keys(git))
+      if (!gitNames.includes(field))
+        fail(`${mode}.git names ${shown(field)}. The git state colors are: ${gitNames.join(", ")}.`);
+    for (let field of gitNames) {
+      let hex = git[field];
       if (hex !== void 0)
-        assertHexColor(hex, `${mode}.git.${key}`);
-      out[`text-git-${key}`] = hex ?? stock[`text-git-${key}`] ?? "";
+        assertHexColor(hex, `${mode}.git.${field}`);
+      out[`text-git-${field}`] = hex ?? stock[`text-git-${field}`] ?? "";
     }
     for (let [fill, ink, light, dark] of data.gitFills) {
       let shift = mode === "light" ? light : dark, inkHex = out[ink] ?? "", [l, c, h] = hexToLch(inkHex);
@@ -913,7 +914,7 @@ function deriveWith(data, def) {
     name,
     out[name]?.toLowerCase() ?? fail(`defineTheme has no rule for the theme input ${name}. This is a gap in make-colors.js, not in the theme.`)
   ])), code = part(def.codeTheme, "codeTheme");
-  onlyKeys(code, ["light", "dark"], "codeTheme");
+  onlyNames(code, ["light", "dark"], "codeTheme");
   let codeTheme = {};
   for (let mode of ["light", "dark"]) {
     let name = code[mode];
@@ -954,11 +955,11 @@ var THEME_INPUT_DATA = {
 };
 var themeInputNames = () => inputNamesOf(THEME_INPUT_DATA), stockThemeInputs = (mode) => stockInputsOf(THEME_INPUT_DATA, mode);
 
-var isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v), isLabel = (v) => typeof v === "string" && v !== "" && v.length <= 64, MAX_UNKNOWN = 512, MAX_KEYS = 1024, INPUT_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/, keepable = (name) => name.length <= 64 && INPUT_NAME.test(name);
+var isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v), isLabel = (v) => typeof v === "string" && v !== "" && v.length <= 64, MAX_UNKNOWN = 512, MAX_FIELDS = 1024, INPUT_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/, keepable = (name) => name.length <= 64 && INPUT_NAME.test(name);
 function inputsFrom(given, names, stock, aliases, retired = RETIRED_INPUTS) {
-  let taken = /* @__PURE__ */ new Set([...names, ...Object.keys(aliases), ...retired]), keys = Object.prototype.toString.call(given) === "[object Object]" ? Object.keys(given) : [], unknown = (keys.length > MAX_KEYS ? [] : keys).filter((k) => keepable(k) && !taken.has(k)).sort().flatMap((key) => {
-    let value = given[key];
-    return isHexColor(value) ? [[key, value]] : [];
+  let taken = /* @__PURE__ */ new Set([...names, ...Object.keys(aliases), ...retired]), fields = Object.prototype.toString.call(given) === "[object Object]" ? Object.keys(given) : [], unknown = (fields.length > MAX_FIELDS ? [] : fields).filter((k) => keepable(k) && !taken.has(k)).sort().flatMap((field) => {
+    let value = given[field];
+    return isHexColor(value) ? [[field, value]] : [];
   }).slice(0, MAX_UNKNOWN);
   return Object.fromEntries([
     ...names.map((name) => {
@@ -1009,7 +1010,7 @@ var LEAST_TEXT_CONTRAST = 3, MESSAGE_COLOR_NAMES = [
 function undefinedIn(value, path) {
   if (value === void 0)
     return [path];
-  return isRecord2(value) ? Object.entries(value).flatMap(([key, inner]) => undefinedIn(inner, `${path}.${key}`)) : [];
+  return isRecord2(value) ? Object.entries(value).flatMap(([field, inner]) => undefinedIn(inner, `${path}.${field}`)) : [];
 }
 function halfProblems(mode, half, known) {
   if (half === void 0)

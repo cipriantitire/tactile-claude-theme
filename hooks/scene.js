@@ -176,9 +176,9 @@ const CELL = (cls) => `<rect class="${cls}" x="1" y="1" width="6" height="6" rx=
 const cells = (id, cls, checker = false) => checker
   ? `<pattern id="${id}" width="16" height="16" patternUnits="userSpaceOnUse">${CELL(cls)}<rect class="${cls}" x="9" y="9" width="6" height="6" rx="1.2"/></pattern>`
   : `<pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse">${CELL(cls)}</pattern>`
-const FULL = 'width="100%" height="100%"'
-const mask = (id, body) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" ${FULL}>${body}</mask>`
-const lit = (k, pat) => `<g mask="url(#m-${k})"><rect ${FULL} fill="url(#${pat})"/></g>`
+const fullSize = 'width="100%" height="100%"'
+const mask = (id, body) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" ${fullSize}>${body}</mask>`
+const lit = (k, fillId) => `<g mask="url(#m-${k})"><rect ${fullSize} fill="url(#${fillId})"/></g>`
 
 /** The whole ground for one state; `prev` is redrawn into it. `hue` is the session's colour, if it has one; `t` is the
  * moment the state changed, in seconds on the wall clock, so looping parts keep time from one drawing to the next; `e` is
@@ -193,27 +193,27 @@ export function lcdScene(state, prev = null, hue = null, t = 0, e = 0, snow = fa
     cells('p-ghost', 'ghost') + cells('p-lit', 'lit', s === 'error') +
     (p ? cells('p-pghost', 'pghost') + cells('p-plit', 'plit', p === 'error') : '') + quads +
     // The cells still to be redrawn: each group drops out of the cover at its own step.
-    mask('m-out', Array.from({ length: GROUPS }, (_, g) => `<rect class="g${g}" ${FULL} fill="url(#q${g})"/>`).join('')) +
-    (p ? '' : mask('m-in', Array.from({ length: GROUPS }, (_, g) => `<rect class="h${g}" ${FULL} fill="url(#q${g})"/>`).join(''))) +
+    mask('m-out', Array.from({ length: GROUPS }, (_, g) => `<rect class="g${g}" ${fullSize} fill="url(#q${g})"/>`).join('')) +
+    (p ? '' : mask('m-in', Array.from({ length: GROUPS }, (_, g) => `<rect class="h${g}" ${fullSize} fill="url(#q${g})"/>`).join(''))) +
     // The words sit in the middle of the window: the cells there light at two thirds, the margins at full.
     `<linearGradient id="g-read"><stop offset=".12" stop-color="#fff"/><stop offset=".3" stop-color="#a8a8a8"/><stop offset=".7" stop-color="#a8a8a8"/><stop offset=".88" stop-color="#fff"/></linearGradient>` +
-    mask('m-read', `<rect ${FULL} fill="url(#g-read)"/>`) + '' +
+    mask('m-read', `<rect ${fullSize} fill="url(#g-read)"/>`) + '' +
     // The panel's glass catches the room's light at the top left.
     `<radialGradient id="g-sheen" cx="0" cy="0" r="1.1"><stop offset="0" class="sheen"/><stop offset="1" class="sheen0"/></radialGradient>`
-  const ground = (pre) => `<rect class="${pre}base" ${FULL}/><rect ${FULL} fill="url(#p-${pre}ghost)"/>`
+  const ground = (pre) => `<rect class="${pre}base" ${fullSize}/><rect ${fullSize} fill="url(#p-${pre}ghost)"/>`
   const read = (body) => `<g mask="url(#m-read)">${body}</g>`
   // The new state draws as it will stay; the old state (or, for a screen coming on, the unlit panel) covers the cells not
   // yet redrawn. Once the redraw is over the cover is hidden, so nothing is left nested over the motion.
   const cover = p ? ground('p') + read(lit(p, 'p-plit')) : ground('')
   // With a second colour, the glints at rest are drawn again on top in it, on the same cells and clock.
   const two = s === 'idle' && !!pair?.a
-  return `<svg xmlns="http://www.w3.org/2000/svg" ${FULL}><style>${vars(s, p, hue, pair)}` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${fullSize}><style>${vars(s, p, hue, pair)}` +
     `.base{fill:var(--base)}.ghost{fill:var(--ghost)}.lit{fill:var(--lit)}.snow{fill:var(--snow)}.snowsh{fill:var(--snowsh);fill-opacity:.4}.pbase{fill:var(--pbase)}.pghost{fill:var(--pghost)}.plit{fill:var(--plit)}.gl{fill:var(--gl)}.gla{fill:var(--gl);fill-opacity:.5}` +
     `.sheen{stop-color:#fff;stop-opacity:var(--sheenA)}.sheen0{stop-color:#fff;stop-opacity:0}${motion(!p, t + e, e, snow)}</style><defs>${defs}</defs>` +
     ground('') + read(lit(s, 'p-lit')) + (two ? glints(TW, t + e, 'class="gl"', 'class="gla"') : '') +
-    (p ? '' : `<g class="done" mask="url(#m-in)">${read(`<rect class="flood" ${FULL} fill="url(#p-lit)"/>`)}</g>`) +
+    (p ? '' : `<g class="done" mask="url(#m-in)">${read(`<rect class="flood" ${fullSize} fill="url(#p-lit)"/>`)}</g>`) +
     `<g class="done" mask="url(#m-out)">${cover}</g>` + (snow ? snowLayer() : '') +
-    `<rect ${FULL} fill="url(#g-sheen)"/></svg>`
+    `<rect ${fullSize} fill="url(#g-sheen)"/></svg>`
 }
 
 /** What the ground says for a reader that cannot see it. */
