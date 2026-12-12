@@ -1,4 +1,4 @@
-import type { EngineInterface, Register, ThemeColors, ThemeSetArgs, ThemeStyle } from 'claude-code'
+import type { EngineInterface, Register, ThemeColorInputs, ThemeColors, ThemeSetArgs, ThemeStyle } from 'claude-code'
 import type { Look, ScreenState } from '../types'
 import { makeColors } from './make-colors.js'
 import { ROLES, screenPalette } from './palettes.js'
@@ -25,7 +25,7 @@ const finishes = makeColors({
   },
 })
 
-type Plates = { light: Record<string, `#${string}`>; dark: Record<string, `#${string}`> }
+type Plates = { light: ThemeColorInputs; dark: ThemeColorInputs }
 const withPlates = (c: ThemeColors, b: Plates): ThemeColors => ({
   ...c, inputs: { light: { ...c.inputs.light, ...b.light }, dark: { ...c.inputs.dark, ...b.dark } },
 })

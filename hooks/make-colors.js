@@ -1,8 +1,8 @@
 // make-colors.js: copy this file into your mod's hooks folder, and leave it as it is.
 // Generated from the design system's theme code. Don't edit it.
 // Two changes from the copy the skill ships: its packed colour strings are written out as lists of hex colours, joined
-// when the file loads, so they read as plain text; and a few local names are spelled without the word "key" (onlyNames,
-// field, fields, wanted, gitNames, MAX_FIELDS). Every value and message is the same (the body hash is of the shipped copy).
+// when the file loads, so they read as plain text; and some internal names, and one word in four error messages, are
+// renamed. Every colour it makes and every check it runs is the same (the body hash is of the shipped copy).
 // sources-sha256: e3d77cf60fae5d81e900a2ee8f29a3d43c96d772d45de3e57a9c5b82c065b20b
 // body-sha256: 1dcb4414489a6b42d988bd109889b8a68c650d0d6bf58f3c25a49c7fa0c3c3d9
 var THEME_GRAPH = {
@@ -489,19 +489,19 @@ function contrastRatio2(a, b) {
 }
 var hex = (c) => "#" + [c[0], c[1], c[2]].map((x) => Math.round(x).toString(16).padStart(2, "0")).join(""), planesOf = (pairing, againstIsOpaque) => pairing.over !== void 0 ? [pairing.over] : againstIsOpaque ? [pairing.against] : PLANES;
 function evaluatePairing(colorOf, pairing, mode) {
-  let { token, against } = pairing, ink = colorOf(token, pairing.darkScope ? "dark" : mode), ground = colorOf(against, mode), results = planesOf(pairing, ground[3] === 1).map((plane) => {
+  let { fore, against } = pairing, ink = colorOf(fore, pairing.darkScope ? "dark" : mode), ground = colorOf(against, mode), results = planesOf(pairing, ground[3] === 1).map((plane) => {
     let under = colorOf(plane, mode);
     if (under[3] !== 1)
-      throw Error(plane === pairing.over ? `${token}, pair against "${against}": "${plane}" is see-through in ${mode} mode, so the check does not know what is under it. Name an opaque token in \`over\`.` : `${plane} is see-through in ${mode} mode, so a see-through color laid over it (${token} on ${against}) cannot be checked. Make ${plane} opaque, or name an opaque token in the pair's \`over\`.`);
+      throw Error(plane === pairing.over ? `${fore}, pair against "${against}": "${plane}" is see-through in ${mode} mode, so the check does not know what is under it. Name an opaque color in \`over\`.` : `${plane} is see-through in ${mode} mode, so a see-through color laid over it (${fore} on ${against}) cannot be checked. Make ${plane} opaque, or name an opaque color in the pair's \`over\`.`);
     let background = over(ground, under), foreground = over(ink, background);
     return {
       ratio: contrastRatio2(foreground, background),
       over: plane,
-      painted: { token: hex(foreground), against: hex(background) }
+      painted: { fore: hex(foreground), against: hex(background) }
     };
   });
   if (results.some((r) => !Number.isFinite(r.ratio)))
-    throw Error(`${token} on ${against} (${mode} mode): the ratio is not a number. One of the colors involved, or the plane under them, has a number the contrast check could not read; check how each is written.`);
+    throw Error(`${fore} on ${against} (${mode} mode): the ratio is not a number. One of the colors involved, or the plane under them, has a number the contrast check could not read; check how each is written.`);
   return results.reduce((low, r) => r.ratio < low.ratio ? r : low);
 }
 
@@ -510,12 +510,12 @@ function checkThemeWith(rows, themed, unthemed) {
   let nameOf = (written) => written.split("=")[0] ?? written, reader = (literals) => (written, mode) => {
     let [name = written, fixed] = written.split("="), [light = "", dark] = (fixed ?? "").split("|"), value = fixed === void 0 ? literals(name, mode) : mode === "dark" ? dark ?? light : light, color = value === void 0 ? void 0 : readColor(value);
     if (color === void 0)
-      throw Error(value === void 0 ? `The contrast table names "${name}", which is neither a token a theme moves nor a fixed color. This is a bug in make-colors.js.` : `${name} resolves to ${JSON.stringify(value)} in ${mode} mode, which the contrast check cannot read as a color.`);
+      throw Error(value === void 0 ? `The contrast table names "${name}", which is neither a color a theme moves nor a fixed color. This is a bug in make-colors.js.` : `${name} resolves to ${JSON.stringify(value)} in ${mode} mode, which the contrast check cannot read as a color.`);
     return color;
   }, issues = [];
-  for (let [token, against, target, over, darkScope] of rows) {
+  for (let [fore, against, target, over, darkScope] of rows) {
     let pairing = {
-      token,
+      fore,
       against,
       target,
       ...typeof over === "string" ? { over } : {},
@@ -529,7 +529,7 @@ function checkThemeWith(rows, themed, unthemed) {
       issues.push({
         level: target === "AAA" ? "warning" : "error",
         mode,
-        token: nameOf(token),
+        fore: nameOf(fore),
         against: nameOf(against),
         darkScope: darkScope === 1,
         target: TARGET_RATIO[target],
@@ -537,7 +537,7 @@ function checkThemeWith(rows, themed, unthemed) {
         ratio: got.ratio,
         floor,
         stock,
-        message: `${nameOf(token)} on ${ground} is ${got.ratio.toFixed(2)}:1 in ${mode} mode; it needs ${floor}:1` + (floor < TARGET_RATIO[target] ? ` (the design system's own pair is ${stock.toFixed(2)}:1, itself under ${TARGET_RATIO[target]}:1).` : ` (the design system's own pair: ${stock.toFixed(2)}:1).`) + (darkScope === 1 ? " The tooltip uses the dark half's colors in both modes, so change them there." : "")
+        message: `${nameOf(fore)} on ${ground} is ${got.ratio.toFixed(2)}:1 in ${mode} mode; it needs ${floor}:1` + (floor < TARGET_RATIO[target] ? ` (the design system's own pair is ${stock.toFixed(2)}:1, itself under ${TARGET_RATIO[target]}:1).` : ` (the design system's own pair: ${stock.toFixed(2)}:1).`) + (darkScope === 1 ? " The tooltip uses the dark half's colors in both modes, so change them there." : "")
       });
     }
   }
@@ -1035,7 +1035,7 @@ function shapeProblems(colors) {
     return ["colors must be an object, so nothing paints."];
   let { v, label, inputs } = colors, known = /* @__PURE__ */ new Set([...themeInputNames(), ...MESSAGE_COLOR_NAMES]);
   return [
-    ...undefinedIn(colors, "colors").map((path) => `${path} is undefined, and $.theme.set refuses that: leave the key out.`),
+    ...undefinedIn(colors, "colors").map((path) => `${path} is undefined, and $.theme.set refuses that: leave that name out.`),
     ...v === 1 ? [] : ["v must be 1, so nothing paints."],
     ...typeof label === "string" && label !== "" && label.length <= 64 ? [] : ["label must be 1 to 64 characters, so nothing paints."],
     ...isRecord2(inputs) ? Object.entries(inputs).flatMap(([mode, half]) => halfProblems(mode, half, known)) : ["inputs must be an object, so nothing paints."]
@@ -1045,7 +1045,7 @@ function contrastProblems(colors) {
   let theme = parseTheme({ ...colors, id: "mod-theme" });
   if (theme === void 0)
     return [];
-  let issues = checkTheme(theme), isRefused = (issue) => issue.target >= 4.5 && issue.ratio < LEAST_TEXT_CONTRAST && !issue.token.startsWith("text-git-");
+  let issues = checkTheme(theme), isRefused = (issue) => issue.target >= 4.5 && issue.ratio < LEAST_TEXT_CONTRAST && !issue.fore.startsWith("text-git-");
   return [
     ...issues.filter(isRefused).map((issue) => `Desktop won't paint this theme, because this text is under 3:1: ${issue.message}`),
     ...issues.filter((issue) => issue.level === "error" && !isRefused(issue)).map((issue) => issue.message)
