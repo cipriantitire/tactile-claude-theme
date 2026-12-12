@@ -38,10 +38,12 @@ Type `/look` to see what this session shows.
 | `/look default off` | Sets the look new sessions start with |
 | `/look snow off` | Turns the December snow off for this session |
 
+`/look` is answered by the mod's own hook on `command.run`, which handles only `/look`: it reads the words after it, changes this session's look or colour (or, with `default`, the look new sessions start with), and replies with one line saying what it set. It runs no other command.
+
 Each session keeps its own look and colour, so two windows tell apart at a glance. To pin a project's colour, add `.claude/tactile-look.json` with `{ "color": "#2f86eb" }`.
 
 The screen moves, so it uses some processor while the window is open. Turn on reduced motion in your system settings, or type `/look bubbles`, for a still look.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). `hooks/make-colors.js` and `hooks/make-colors.d.ts` are copied unchanged from Claude Code's theme kit, as it asks themes to do, and are not covered by this licence.
+MIT, see [LICENSE](LICENSE). `hooks/make-colors.js` and `hooks/make-colors.d.ts` are copied from Claude Code's theme kit, as it asks themes to do, with its packed colour strings written out as plain lists of the same hex colours, and are not covered by this licence.
