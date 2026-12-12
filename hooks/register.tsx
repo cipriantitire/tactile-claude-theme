@@ -70,18 +70,19 @@ const DEFAULT = 'look-v1'
 let look: Look = 'screen'
 const shows = () => look === 'screen' || look === 'both'
 // One colour per session, so sessions tell apart at a glance: your own pick (mint, ice, lilac or a hex),
-// else the project's own accent, brand or primary token, else none (the neutral screen). Two colours make a pair, the
+// else the project's own accent, brand or primary CSS colour, else none (the neutral screen). Two colours make a pair, the
 // screen's and its accents' (/look plum gold, /look dark lime): "dark" leaves the screen untinted, "project" borrows.
 const COLOR = { plugin: 'tactile-themes', key: 'color' } as const
 const PROJECT_FILE = '.claude/tactile-look.json'
-const TOKEN_FILES = ['src/styles/design-tokens.css', 'src/styles/tokens.css', 'src/app/globals.css', 'app/globals.css', 'src/styles/globals.css', 'styles/globals.css', 'src/index.css', 'tokens.css', 'DESIGN.md']
+// The project's style sheets and design notes, read only for a colour value; nothing leaves the machine.
+const STYLE_FILES = ['src/styles/design-tokens.css', 'src/styles/tokens.css', 'src/app/globals.css', 'app/globals.css', 'src/styles/globals.css', 'styles/globals.css', 'src/index.css', 'tokens.css', 'DESIGN.md']
 let colour: string | null = null
 // December snow is on in season unless a session turns it off (/look snow off).
 const SNOWKEY = { plugin: 'tactile-themes', key: 'snow' } as const
 let snowOff = false
 let projHue: number | null = null
 let projHex: string | null = null
-// Where the project colour came from, said back by /look so a session shows which file and token it borrowed.
+// Where the project colour came from, said back by /look so a session shows which file and CSS variable it borrowed.
 let projFrom = ''
 const words = () => (colour ?? 'project').split(' ') as [string, string?]
 const hue = () => { const w = words()[0]; return w === 'project' ? projHue : w === 'dark' ? null : hueOfValue(w) }
@@ -103,10 +104,10 @@ let stamp = 0
 const restamp = async ($: EngineInterface) => { stamp = Math.round((await $.clock.now().catch(() => 0)) / 10) % 1e8 }
 
 /** The whole look. The screen's colours are the state's backlight, and its live dot-matrix panel lights in the state's pattern. */
-export function lookOf(l: Shown, s: ScreenState, from: ScreenState | null = null, h: number | null = null, glass = true, t = 0, ns = false, pr: Pair | null = null): ThemeSetArgs {
+export function lookOf(l: Shown, s: ScreenState, from: ScreenState | null = null, gh: number | null = null, glass = true, t = 0, ns = false, pr: Pair | null = null): ThemeSetArgs {
   if (l === 'bubbles') return { colors: withPlates(finishes.theme, BUBBLES), style: STYLE }
-  const p = screenPalette(s, h, pr)
-  const tint = pr ? (pr.g ? `-g${pr.g.slice(1)}` : '') + (pr.a ? `-a${pr.a.slice(1)}` : '') : h === null ? '' : `-h${h}`
+  const p = screenPalette(s, gh, pr)
+  const tint = pr ? (pr.g ? `-g${pr.g.slice(1)}` : '') + (pr.a ? `-a${pr.a.slice(1)}` : '') : gh === null ? '' : `-h${gh}`
   // The scene's name carries the state, so the app asks for a new drawing on each change. The panels are frosted glass over
   // the screen, light enough that the dots still read through it (at blur 14 they don't).
   // The name also carries the moment it changed (centiseconds), so the drawing keeps its loops in time with the last one.
@@ -148,14 +149,15 @@ export const register: Register = (on) => {
     const mine = (await $.state.get(COLOR).catch(() => undefined))?.value
     const pairWords = typeof mine === 'string' ? mine.split(' ') : []
     colour = pairWords.length > 0 && pairWords.length <= 2 && pairWords.every(isColour) && mine !== 'project' ? (mine as string) : null
-    // A project names its colour in .claude/tactile-look.json ({ "color": "#hex" }); else the first token file that holds
+    // A project names its colour in .claude/tactile-look.json ({ "color": "#hex" }); else the first style file that holds
     // a colour wins; a missing file is no colour.
-    const named = await $.fs.read(PROJECT_FILE).then((t) => hueOfValue(String(JSON.parse(String(t))?.color ?? ''))).catch(() => null)
-    const texts = named === null ? await Promise.all(TOKEN_FILES.map((f) => $.fs.read(f).catch(() => ''))) : []
-    const found = texts.map((t, i) => ({ c: projectColour(String(t)), f: TOKEN_FILES[i] })).find((x) => x.c !== null)
+    const ownColour = await $.fs.read(PROJECT_FILE).then((t) => String(JSON.parse(String(t))?.color ?? '')).catch(() => '')
+    const named = hueOfValue(ownColour)
+    const texts = named === null ? await Promise.all(STYLE_FILES.map((f) => $.fs.read(f).catch(() => ''))) : []
+    const found = texts.map((t, i) => ({ c: projectColour(String(t)), f: STYLE_FILES[i] })).find((x) => x.c !== null)
     projHue = named ?? found?.c?.hue ?? null
-    projHex = named !== null ? await $.fs.read(PROJECT_FILE).then((t) => hexOfValue(String(JSON.parse(String(t))?.color ?? ''))).catch(() => null) : found?.c?.hex ?? null
-    projFrom = named !== null ? PROJECT_FILE : found ? `${found.c!.token} in ${found.f}` : ''
+    projHex = named !== null ? hexOfValue(ownColour) : found?.c?.hex ?? null
+    projFrom = named !== null ? PROJECT_FILE : found ? `${found.c!.name} in ${found.f}` : ''
     // An off session sends nothing: a clear here would wipe another mod's theme on every start.
     await restamp($)
     await paint($)
@@ -169,8 +171,10 @@ export const register: Register = (on) => {
     return next(e)
   })
 
+  // Answers this mod's own /look (the matcher narrows the hook to it): it sets this mod's look and colour and nothing
+  // else, no permission, mode or Remote Control setting.
   on('command.run', { command: 'look' }, async ($, e) => {
-    const words = String((e as { args?: unknown }).args ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const words = (e.args ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean)
     const [first, second] = words
     const kept = await $.store.get(DEFAULT).catch(() => undefined)
     const def: Look = isLook(kept) ? kept : 'screen'

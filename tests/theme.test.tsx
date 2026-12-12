@@ -172,7 +172,7 @@ test('a colour lights this session: the idle panel, the words and your plate tak
   expect(blocking(toasts)).toEqual([])
 })
 
-test('a session with no colour of its own takes its project\'s accent token; /look project goes back to it', async ($, on) => {
+test('a session with no colour of its own takes its project\'s accent colour; /look project goes back to it', async ($, on) => {
   const sets: Set[] = [], here: Here = { files: { 'src/styles/design-tokens.css': ':root {\n  --site-violet-rgb: 60 40 62;\n  --site-accent-rgb: 176 126 168;\n}' } }
   engine(on, sets, [], {}, here)
   await start($)
@@ -242,8 +242,8 @@ test('the scene draws the session colour its name carries', async ($, on) => {
   await ui.unmount()
 })
 
-test('a project\'s brand token wins over role tokens and side accents, and its var() is followed to the colour', async ($, on) => {
-  // A real-world shape: the brand sits behind var(--live), with coloured role and side tokens ahead of it.
+test('a project\'s brand colour wins over role colours and side accents, and its var() is followed to the colour', async ($, on) => {
+  // A real-world shape: the brand sits behind var(--live), with coloured role and side variables ahead of it.
   const css = ':root {\n  --text-primary: #5b4bd6;\n  --bg-accent: #d6334b;\n  --accent-soft: #2f86eb;\n  --live: #b8ff00;\n  --brand: var(--live);\n  --accent: var(--step-3, #222222);\n}'
   const sets: Set[] = [], here: Here = { files: { 'app/globals.css': css } }
   engine(on, sets, [], {}, here)
@@ -398,7 +398,7 @@ test('the scene name carries when the screen changed; a reattached window gets t
   expect(sets.at(-1)?.backdrop?.scene).toBe('lcd-working-from-idle-t200000')
 })
 
-test('a project that names its colour in .claude/tactile-look.json gets that colour over its tokens', async ($, on) => {
+test('a project that names its colour in .claude/tactile-look.json gets that colour over its style sheets', async ($, on) => {
   const sets: Set[] = [], here: Here = { files: { '.claude/tactile-look.json': '{ "color": "#2f86eb" }', 'src/styles/design-tokens.css': '--site-accent-rgb: 176 126 168;' } }
   engine(on, sets, [], {}, here)
   await start($)

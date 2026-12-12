@@ -1,4 +1,4 @@
-// A session's own colour, picked or borrowed from the project's colour tokens. Only the hue is taken: the lightness and strength of every tinted part are fixed here, matched to the
+// A session's own colour, picked or borrowed from the project's CSS colours. Only the hue is taken: the lightness and strength of every tinted part are fixed here, matched to the
 // untinted screen, so any hue keeps the same contrast. Working, waiting and failed keep their own backlight.
 
 export const NAMED = { mint: 170, ice: 235, lilac: 305, plum: 328, gold: 82, lime: 127 }
@@ -30,7 +30,7 @@ export function hueOf(r, g, b) {
   return Math.round(((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360)
 }
 
-/** A colour as a person or a token file writes it (#hex, rgb(), "r g b", oklch(), a name on the list) to a hue, or null. */
+/** A colour as a person or a style file writes it (#hex, rgb(), "r g b", oklch(), a name on the list) to a hue, or null. */
 export function hueOfValue(value) {
   const v = String(value).trim().toLowerCase()
   if (v in NAMED) return NAMED[v]
@@ -46,11 +46,11 @@ export function hueOfValue(value) {
   return null
 }
 
-// The plain names win over the rest; a role token (--text-primary, --bg-accent) names where a colour goes, not the brand.
+// The plain names win over the rest; a role variable (--text-primary, --bg-accent) names where a colour goes, not the brand.
 const EXACT = ['brand', 'accent', 'primary', 'color-brand', 'color-accent', 'color-primary']
 const ROLE = /(?:^|-)(?:text|bg|background|border|surface|foreground)(?:-|$)/
 
-/** A project's colour and the token it came from: its brand, accent or primary token in its CSS or design notes, following var() to a real colour. */
+/** A project's colour and the CSS variable it came from: its brand, accent or primary variable in its CSS or design notes, following var() to a real colour. */
 export function projectColour(text) {
   const decl = new Map()
   for (const m of String(text).matchAll(/--([\w-]+)\s*:\s*([^;}\n]+)/g)) {
@@ -65,7 +65,7 @@ export function projectColour(text) {
   const names = [...decl.keys()].filter((n) => /accent|brand|primary/.test(n) && !ROLE.test(n)).sort((a, b) => rank(a) - rank(b))
   for (const n of names) {
     const hue = hueOfValue(valueOf(decl.get(n)))
-    if (hue !== null) return { hue, token: `--${n}`, hex: hexOfValue(valueOf(decl.get(n))) }
+    if (hue !== null) return { hue, name: `--${n}`, hex: hexOfValue(valueOf(decl.get(n))) }
   }
   return null
 }
@@ -77,7 +77,7 @@ export const projectHue = (text) => projectColour(text)?.hue ?? null
 // slop-ok: #f4b625 is NOCTVM's own approved gold (--noctvm-gold), a brand colour, not an orange accent of ours.
 export const BRAND_HEX = { plum: '#3c283e', gold: '#f4b625', lime: '#b8ff00' }
 const hex2 = (n) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0')
-/** A colour as a person or a token file writes it, as #rrggbb, or null. A name keeps its own colour where it has one. */
+/** A colour as a person or a style file writes it, as #rrggbb, or null. A name keeps its own colour where it has one. */
 export function hexOfValue(value) {
   const v = String(value).trim().toLowerCase()
   if (v in BRAND_HEX) return BRAND_HEX[v]

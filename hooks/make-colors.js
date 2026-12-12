@@ -1,5 +1,7 @@
 // make-colors.js: copy this file into your mod's hooks folder, and leave it as it is.
 // Generated from the design system's theme code. Don't edit it.
+// One change from the copy the skill ships: its packed colour strings are written out as lists of hex colours, joined
+// when the file loads, so they read as plain text; every value is the same (the body hash is of the shipped copy).
 // sources-sha256: e3d77cf60fae5d81e900a2ee8f29a3d43c96d772d45de3e57a9c5b82c065b20b
 // body-sha256: 1dcb4414489a6b42d988bd109889b8a68c650d0d6bf58f3c25a49c7fa0c3c3d9
 var THEME_GRAPH = {
@@ -615,9 +617,24 @@ var THEME_INPUT_GROUPS = [
   ["fill-git-", "added modified"],
   ["text-git-", "added removed modified merged closed conflicting draft"]
 ], STOCK_THEME_INPUTS = {
-  light: "fffffffcfcfbf9f9f7f6f6f4f3f3f0f0efecedece8eae9e4e7e6e1e4e3dde1e0d9d2d1c7c3c2b7b4b3a8a5a49a97958d8987817b79746d6b675f5e5a52514e4544423838352c2c2a20201f1e1e1d1c1c1b1a1a191818171515151313131111110f0f0f0d0d0d0b0b0be7f2fccce3fd84b9f36aabf1338ced257de01757ac0e3d7e02244e021833257de02370cdfffffffbd4d4f49090f17778ec4647dc3c3da42528761a1c470f10c83839b62e30ffffffcaecc872d0710aac2310a122006c100a4d10142a1310a122008a17fffffff9dca4fbb315f2a600e49c06794c02563301331d00fbb315e49c06442800e4deffb8abf7a89af08873e9785ee85437b83a2684221551785ee86a4ce2ffffff0b0b0bffffff1a86338b751c1e9e3ccd205498801f8e6bd9ff3a30c5621b737373",
+  light: [
+      "ffffff", "fcfcfb", "f9f9f7", "f6f6f4", "f3f3f0", "f0efec", "edece8", "eae9e4", "e7e6e1", "e4e3dd", "e1e0d9", "d2d1c7",
+      "c3c2b7", "b4b3a8", "a5a49a", "97958d", "898781", "7b7974", "6d6b67", "5f5e5a", "52514e", "454442", "383835", "2c2c2a",
+      "20201f", "1e1e1d", "1c1c1b", "1a1a19", "181817", "151515", "131313", "111111", "0f0f0f", "0d0d0d", "0b0b0b", "e7f2fc",
+      "cce3fd", "84b9f3", "6aabf1", "338ced", "257de0", "1757ac", "0e3d7e", "02244e", "021833", "257de0", "2370cd", "ffffff",
+      "fbd4d4", "f49090", "f17778", "ec4647", "dc3c3d", "a42528", "761a1c", "470f10", "c83839", "b62e30", "ffffff", "caecc8",
+      "72d071", "0aac23", "10a122", "006c10", "0a4d10", "142a13", "10a122", "008a17", "ffffff", "f9dca4", "fbb315", "f2a600",
+      "e49c06", "794c02", "563301", "331d00", "fbb315", "e49c06", "442800", "e4deff", "b8abf7", "a89af0", "8873e9", "785ee8",
+      "5437b8", "3a2684", "221551", "785ee8", "6a4ce2", "ffffff", "0b0b0b", "ffffff", "1a8633", "8b751c", "1e9e3c", "cd2054",
+      "98801f", "8e6bd9", "ff3a30", "c5621b", "737373"
+    ].join(""),
   darkFrom: 56,
-  dark: "dc3c3dc83839ffffffcaecc872d0710aac2310a122006c100a4d10142a1310a122008a17fffffff9dca4fbb315f2a600e49c06794c02563301331d00fbb315e49c06442800e4deffb8abf7a89af08873e9785ee85437b83a2684221551785ee86a4ce2ffffff0b0b0bffffff32d74bffd01432d74bff2c56ffd014b796ffff6159fa832ea6a6a6"
+  dark: [
+      "dc3c3d", "c83839", "ffffff", "caecc8", "72d071", "0aac23", "10a122", "006c10", "0a4d10", "142a13", "10a122", "008a17",
+      "ffffff", "f9dca4", "fbb315", "f2a600", "e49c06", "794c02", "563301", "331d00", "fbb315", "e49c06", "442800", "e4deff",
+      "b8abf7", "a89af0", "8873e9", "785ee8", "5437b8", "3a2684", "221551", "785ee8", "6a4ce2", "ffffff", "0b0b0b", "ffffff",
+      "32d74b", "ffd014", "32d74b", "ff2c56", "ffd014", "b796ff", "ff6159", "fa832e", "a6a6a6"
+    ].join("")
 };
 
 var INPUT_ALIASES = {}, RETIRED_INPUTS = [
@@ -698,11 +715,31 @@ function checkTheme(theme) {
 }
 
 var RAMP_STOPS = "0 10 20 30 40 50 60 70 80 90 100 150 200 250 300 350 400 450 500 550 600 650 700 750 800 810 820 830 840 850 860 870 880 890 900", ROLE_DEFAULTS = {
-  accent: { ramp: "fffffffafcfff5f9fef0f7feebf5fde7f2fce2effbddecfbd7e9fbd1e6fbcce3fdb6d5f89dc8f784b9f36aabf1519ced338ced257de02370cd1b64be1757ac0f4a960e3d7e06316702244e022248012043011d3f011b3902183305162c07142309111b0a0e120b0b0b", shade: 450, hover: 1, ink: 0, floor: 4.1 },
-  danger: { ramp: "fffffffffbfbfef6f6fef2f2feeeeefceaeafbe6e6fbe1e1fbddddfbd8d8fbd4d4f9bebef7a7a7f49090f17778eb6263ec4647dc3c3dc83839b62e30a425288d1e21761a1c601314470f10420e0f3d0d0e390b0c340a0b2e0a0b280b0b210c0b1a0d0b120c0b0b0b0b", shade: 500, darkShade: 450, hover: 1, ink: 0, floor: 4.5, darkFloor: 4.4 },
-  success: { ramp: "fffffffafdfaf5fbf4f0f9efebf8e9e5f5e5e0f3dfdbf1d9d5efd4d0edcecaecc8aee2ab90da8e72d07153c55633b93b0aac2310a122008a17007b14006c10015c0d0a4d10123b13142a13132713122512122112121e12111a100f18100f140e0e110e0c0e0c0b0b0b", shade: 450, hover: 1, ink: 0, floor: 3.4 },
-  warning: { ramp: "fffffffefcf8fcf8f1fbf5eaf9f2e4f9eedafaebcefae7c2fae3b8f9e0b0f9dca4f9c967fbb315f2a600e49c06d28e05bf8004ae73039b6503895902794c02673f01563301442800331d00301b002d19002817002416022013041c1206181107130f090f0d0a0b0b0b", shade: 200, hover: 2, ink: 900, hueInk: !0, floor: 4.5 },
-  pro: { ramp: "fffffffdfbfff9f9fff7f5fff4f3fff2efffeeecffebe9ffe9e5ffe6e2ffe4deffd5ceffc6bdfab8abf7a89af09887ef8873e9785ee86a4ce26042cd5437b8472f9d3a26842e1d6b22155120144c1d12461b1142190f3c160e37140e2f110e260f0d1d0d0c140b0b0b", shade: 450, hover: 1, ink: 0, floor: 4.5 }
+  accent: { ramp: [
+      "ffffff", "fafcff", "f5f9fe", "f0f7fe", "ebf5fd", "e7f2fc", "e2effb", "ddecfb", "d7e9fb", "d1e6fb", "cce3fd", "b6d5f8",
+      "9dc8f7", "84b9f3", "6aabf1", "519ced", "338ced", "257de0", "2370cd", "1b64be", "1757ac", "0f4a96", "0e3d7e", "063167",
+      "02244e", "022248", "012043", "011d3f", "011b39", "021833", "05162c", "071423", "09111b", "0a0e12", "0b0b0b"
+    ].join(""), shade: 450, hover: 1, ink: 0, floor: 4.1 },
+  danger: { ramp: [
+      "ffffff", "fffbfb", "fef6f6", "fef2f2", "feeeee", "fceaea", "fbe6e6", "fbe1e1", "fbdddd", "fbd8d8", "fbd4d4", "f9bebe",
+      "f7a7a7", "f49090", "f17778", "eb6263", "ec4647", "dc3c3d", "c83839", "b62e30", "a42528", "8d1e21", "761a1c", "601314",
+      "470f10", "420e0f", "3d0d0e", "390b0c", "340a0b", "2e0a0b", "280b0b", "210c0b", "1a0d0b", "120c0b", "0b0b0b"
+    ].join(""), shade: 500, darkShade: 450, hover: 1, ink: 0, floor: 4.5, darkFloor: 4.4 },
+  success: { ramp: [
+      "ffffff", "fafdfa", "f5fbf4", "f0f9ef", "ebf8e9", "e5f5e5", "e0f3df", "dbf1d9", "d5efd4", "d0edce", "caecc8", "aee2ab",
+      "90da8e", "72d071", "53c556", "33b93b", "0aac23", "10a122", "008a17", "007b14", "006c10", "015c0d", "0a4d10", "123b13",
+      "142a13", "132713", "122512", "122112", "121e12", "111a10", "0f1810", "0f140e", "0e110e", "0c0e0c", "0b0b0b"
+    ].join(""), shade: 450, hover: 1, ink: 0, floor: 3.4 },
+  warning: { ramp: [
+      "ffffff", "fefcf8", "fcf8f1", "fbf5ea", "f9f2e4", "f9eeda", "faebce", "fae7c2", "fae3b8", "f9e0b0", "f9dca4", "f9c967",
+      "fbb315", "f2a600", "e49c06", "d28e05", "bf8004", "ae7303", "9b6503", "895902", "794c02", "673f01", "563301", "442800",
+      "331d00", "301b00", "2d1900", "281700", "241602", "201304", "1c1206", "181107", "130f09", "0f0d0a", "0b0b0b"
+    ].join(""), shade: 200, hover: 2, ink: 900, hueInk: !0, floor: 4.5 },
+  pro: { ramp: [
+      "ffffff", "fdfbff", "f9f9ff", "f7f5ff", "f4f3ff", "f2efff", "eeecff", "ebe9ff", "e9e5ff", "e6e2ff", "e4deff", "d5ceff",
+      "c6bdfa", "b8abf7", "a89af0", "9887ef", "8873e9", "785ee8", "6a4ce2", "6042cd", "5437b8", "472f9d", "3a2684", "2e1d6b",
+      "221551", "20144c", "1d1246", "1b1142", "190f3c", "160e37", "140e2f", "110e26", "0f0d1d", "0d0c14", "0b0b0b"
+    ].join(""), shade: 450, hover: 1, ink: 0, floor: 4.5 }
 }, ANCHOR_STOPS = {
   light: { "surface-0": 20, "surface-1": 10, "surface-2": 0, "surface-3": 0, "text-primary": 900, "text-secondary": 600, "text-muted": 400 },
   dark: { "surface-0": 900, "surface-1": 850, "surface-2": 830, "surface-3": 800, "text-primary": 50, "text-secondary": 200, "text-muted": 400 }
